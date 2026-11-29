@@ -1,191 +1,149 @@
-const VISITED_PURPLE = '#551A8B';
+(function () {
+    'use strict';
 
-// True while the page is restoring a view from the URL on load, so that
-// reloading never shows items as already visited.
-let restoringFromUrl = false;
+    // Old single-page links (/#drone, /#about ...) -> their new real URLs.
+    var LEGACY = {
+        'drone': '/works/trompe-loeil-drone/',
+        'bibliomancy': '/works/wikimancy/',
+        'works-and-days': '/works/works-and-days/',
+        'GMO-Tomato': '/works/gmo-tomato/',
+        'thresh': '/works/thresh/',
+        'claustrum': '/works/claustrum/',
+        'eliza': '/works/eliza/',
+        'body-in-flux': '/works/body-in-flux/',
+        'stasis': '/works/stasis/',
+        'effigy-1': '/works/effigy-1/',
+        'grafting': '/works/grafting/',
+        'adornations': '/works/adornations/',
+        'research-nepenthe': '/research/nepenthe/',
+        'research-AHNSLAYBLEFM': '/research/ahnslayblefm/',
+        'research-Fediverse': '/research/fediverse/',
+        'about': '/about/',
+        'about-section': '/about/',
+        'contact': '/contact/',
+        'contact-section': '/contact/'
+    };
 
-function markClicked(item) {
-    if (!item || restoringFromUrl) {
-        return;
-    }
-    item.classList.add('clicked');
-    item.style.color = VISITED_PURPLE;
-}
-
-function hideAllViews() {
-    document.querySelectorAll('.work-content, .research-content').forEach(element => {
-        element.style.display = 'none';
-    });
-    const researchBox = document.getElementById('research-box');
-    if (researchBox) {
-        researchBox.style.display = 'none';
-    }
-}
-
-function closeSidebars() {
-    ['works-list', 'research-list'].forEach(id => {
-        const list = document.getElementById(id);
-        if (list) {
-            list.style.display = 'none';
+    var path = window.location.pathname;
+    if ((path === '/' || path === '/index.html') && window.location.hash) {
+        var legacyKey;
+        try { legacyKey = decodeURIComponent(window.location.hash.slice(1)); } catch (e) { legacyKey = ''; }
+        if (Object.prototype.hasOwnProperty.call(LEGACY, legacyKey)) {
+            window.location.replace(LEGACY[legacyKey]);
+            return;
         }
-    });
-}
+    }
 
-// On phones the sidebar sits inline above the content, so collapse it once
-// a choice is made and the content is visible right below the menu.
-function collapseSidebarOnMobile() {
-    if (window.matchMedia('(max-width: 768px)').matches) {
+    var STORE_KEY = 'wjss-clicked';
+    var MOBILE_QUERY = '(max-width: 768px)';
+
+    function isMobile() {
+        return window.matchMedia(MOBILE_QUERY).matches;
+    }
+
+    // ---- "Clicked" (purple) state -------------------------------------------
+    // Remembered across pages for the current visit only: it resets when the
+    // page is reloaded or the site is entered from outside.
+    function isFreshVisit() {
+        try {
+            var nav = performance.getEntriesByType('navigation')[0];
+            if (nav && nav.type === 'reload') { return true; }
+            if (!document.referrer) { return true; }
+            return new URL(document.referrer).origin !== window.location.origin;
+        } catch (e) {
+            return true;
+        }
+    }
+
+    function readClicked() {
+        try {
+            return JSON.parse(window.sessionStorage.getItem(STORE_KEY)) || [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function writeClicked(list) {
+        try { window.sessionStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (e) { /* storage unavailable */ }
+    }
+
+    function elementForKey(key) {
+        if (key.charAt(0) === '/') {
+            return document.querySelector('#menu a[href="' + key + '"]');
+        }
+        return document.getElementById(key);
+    }
+
+    function paint(list) {
+        list.forEach(function (key) {
+            var el = elementForKey(key);
+            if (el) { el.classList.add('clicked'); }
+        });
+    }
+
+    function remember(keys) {
+        var list = readClicked();
+        keys.forEach(function (key) {
+            if (list.indexOf(key) === -1) { list.push(key); }
+        });
+        writeClicked(list);
+        paint(list);
+    }
+
+    // ---- Sidebars -----------------------------------------------------------
+    function listEl(name) { return document.getElementById(name + '-list'); }
+
+    function closeSidebars() {
+        ['works', 'research'].forEach(function (name) {
+            var list = listEl(name);
+            if (list) { list.style.display = 'none'; }
+        });
+    }
+
+    function toggleSidebar(name) {
+        var list = listEl(name);
+        var other = listEl(name === 'works' ? 'research' : 'works');
+        if (!list) { return; }
+        if (other) { other.style.display = 'none'; }
+        list.style.display = list.style.display === 'block' ? 'none' : 'block';
+        remember([name + '-btn']);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (isFreshVisit()) { writeClicked([]); }
+        paint(readClicked());
+
+        var section = document.body.getAttribute('data-section');
+
+        // On a work / research page, keep its sidebar open on desktop so you can
+        // hop between items. On phones it stays closed so the content is visible.
         closeSidebars();
-    }
-}
+        if (!isMobile() && (section === 'works' || section === 'research')) {
+            listEl(section).style.display = 'block';
+        }
 
-function linkForHash(containerSelector, hash) {
-    return [...document.querySelectorAll(`${containerSelector} a`)].find(link => {
-        return link.getAttribute('href') === `#${hash}`;
+        ['works', 'research'].forEach(function (name) {
+            var btn = document.getElementById(name + '-btn');
+            if (!btn) { return; }
+            btn.addEventListener('click', function () { toggleSidebar(name); });
+            btn.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    toggleSidebar(name);
+                }
+            });
+        });
+
+        // Normal links navigate to the new page; just remember what was clicked.
+        document.querySelectorAll('#works-list a').forEach(function (a) {
+            a.addEventListener('click', function () { remember([a.getAttribute('href'), 'works-btn']); });
+        });
+        document.querySelectorAll('#research-list a').forEach(function (a) {
+            a.addEventListener('click', function () { remember([a.getAttribute('href'), 'research-btn']); });
+        });
+        ['about-btn', 'contact-btn'].forEach(function (id) {
+            var a = document.getElementById(id);
+            if (a) { a.addEventListener('click', function () { remember([id]); }); }
+        });
     });
-}
-
-function rememberLink(event) {
-    event.preventDefault();
-    markClicked(event.currentTarget);
-
-    const hash = event.currentTarget.getAttribute('href');
-    if (hash && hash !== '#' && window.location.hash !== hash) {
-        window.history.pushState(null, '', hash);
-    }
-    applyRouteFromUrl();
-}
-
-function toggleWorks() {
-    const worksList = document.getElementById('works-list');
-    const researchList = document.getElementById('research-list');
-    const worksButton = document.getElementById('works-btn');
-
-    if (researchList.style.display === 'block') {
-        researchList.style.display = 'none';
-    }
-    worksList.style.display = worksList.style.display === 'block' ? 'none' : 'block';
-    markClicked(worksButton);
-}
-
-function toggleResearch() {
-    const researchList = document.getElementById('research-list');
-    const worksList = document.getElementById('works-list');
-    const researchButton = document.getElementById('research-btn');
-
-    if (worksList.style.display === 'block') {
-        worksList.style.display = 'none';
-    }
-    researchList.style.display = researchList.style.display === 'block' ? 'none' : 'block';
-    markClicked(researchButton);
-}
-
-function showWork(workId) {
-    const selectedWork = document.getElementById(workId);
-    if (!selectedWork) {
-        return;
-    }
-
-    hideAllViews();
-    selectedWork.style.display = 'block';
-    markClicked(linkForHash('#works-list', workId));
-    markClicked(document.getElementById('works-btn'));
-    collapseSidebarOnMobile();
-}
-
-function showAbout() {
-    hideAllViews();
-    closeSidebars();
-    document.getElementById('about-section').style.display = 'block';
-    markClicked(document.getElementById('about-btn'));
-}
-
-function showContact() {
-    hideAllViews();
-    closeSidebars();
-    document.getElementById('contact-section').style.display = 'block';
-    markClicked(document.getElementById('contact-btn'));
-}
-
-function showResearch(researchId) {
-    const selectedResearch = document.getElementById(researchId);
-    const researchBox = document.getElementById('research-box');
-
-    hideAllViews();
-    if (selectedResearch) {
-        researchBox.innerHTML = selectedResearch.innerHTML;
-    } else {
-        researchBox.innerHTML = '<p>Select a research topic to view details.</p>';
-    }
-    researchBox.style.display = 'block';
-    markClicked(linkForHash('#research-list', researchId));
-    markClicked(document.getElementById('research-btn'));
-    collapseSidebarOnMobile();
-}
-
-function applyRouteFromUrl() {
-    let route;
-    try {
-        route = decodeURIComponent(window.location.hash.slice(1));
-    } catch (error) {
-        return;
-    }
-
-    if (!route) {
-        hideAllViews();
-        return;
-    }
-    if (route === 'about' || route === 'about-section') {
-        showAbout();
-        return;
-    }
-    if (route === 'contact' || route === 'contact-section') {
-        showContact();
-        return;
-    }
-
-    const target = document.getElementById(route);
-    if (!target) {
-        return;
-    }
-    if (target.classList.contains('work-content')) {
-        showWork(route);
-    } else if (target.classList.contains('research-content') && route !== 'research-box') {
-        showResearch(route);
-    }
-}
-
-function repairBibliomancyMarkup() {
-    const bibliomancy = document.getElementById('bibliomancy');
-    const worksContainer = document.getElementById('work-content');
-
-    if (!bibliomancy || !worksContainer) {
-        return;
-    }
-
-    [...bibliomancy.querySelectorAll('.work-content, .research-content')]
-        .filter(element => element !== bibliomancy)
-        .forEach(element => worksContainer.appendChild(element));
-
-    const workBox = bibliomancy.querySelector('.work-box');
-    const frameWrapper = workBox && workBox.querySelector(':scope > div');
-
-    if (frameWrapper) {
-        [...frameWrapper.querySelectorAll(':scope > p')]
-            .forEach(paragraph => frameWrapper.after(paragraph));
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    repairBibliomancyMarkup();
-    document.getElementById('header-title').style.color = '#000000';
-
-    document.querySelectorAll('#works-list a, #research-list a, #about-btn, #contact-btn')
-        .forEach(link => link.addEventListener('click', rememberLink));
-
-    restoringFromUrl = true;
-    applyRouteFromUrl();
-    restoringFromUrl = false;
-});
-
-window.addEventListener('hashchange', applyRouteFromUrl);
+})();
