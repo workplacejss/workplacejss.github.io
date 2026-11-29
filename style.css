@@ -242,3 +242,48 @@ img, iframe, video {
         overflow-wrap: anywhere;
     }
 }
+
+/* Breathing room (half an inch) below the last box when scrolled to the end.
+   The boxes are absolutely positioned, so an invisible spacer hanging off
+   the bottom of each box extends the scrollable area. */
+.work-box::after,
+.research-content::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 1px;
+    height: 0.5in;
+    pointer-events: none;
+}
+
+/* Small, quiet one-line description on the home page. */
+.site-footer {
+    position: fixed;
+    left: 28px;
+    bottom: 16px;
+    max-width: 520px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #767676;
+}
+
+@media (max-width: 768px) {
+    /* Boxes are in normal flow on phones, so a margin does the job. */
+    .work-box::after,
+    .research-content::after {
+        display: none;
+    }
+
+    .work-box,
+    .research-content {
+        margin-bottom: 0.5in;
+    }
+
+    .site-footer {
+        left: 16px;
+        right: 16px;
+        max-width: none;
+    }
+}
