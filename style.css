@@ -45,7 +45,19 @@ h1 {
     color: #551A8B; /* Changes to purple when clicked */
 }
 
-#menu .clicked {
+/* ABOUT / CONTACT are real links, so the browser would colour them purple
+   from its own history. Force blue; only the .clicked class (set by script.js
+   in the current visit) turns anything purple. */
+#menu a,
+#menu a:link,
+#menu a:visited {
+    color: #0000EE;
+    text-decoration: underline;
+}
+
+#menu .clicked,
+#menu a.clicked:visited,
+#menu a.clicked:link {
     color: #551A8B !important;
 }
 
@@ -135,4 +147,89 @@ h1 {
 /* Add these new styles to ensure proper stacking */
 #about-section, #contact-section {
     z-index: 5; /* Match z-index of other content */
+}
+
+
+/* ---------- Mobile ---------- */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+img, iframe, video {
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+    body {
+        flex-direction: column;
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.45;
+    }
+
+    #menu {
+        width: 100%;
+        padding: 16px;
+    }
+
+    #header-title {
+        display: block;
+        font-size: 26px;
+        margin-bottom: 12px;
+    }
+
+    /* Menu items: bigger tap targets */
+    #works-btn,
+    #research-btn,
+    #menu p {
+        margin: 0;
+    }
+
+    #works-btn,
+    #research-btn,
+    #about-btn,
+    #contact-btn {
+        display: inline-block;
+        padding: 10px 0;
+    }
+
+    /* Sidebars drop down inline under their button instead of floating */
+    #works-list,
+    #research-list {
+        position: static;
+        width: auto;
+        margin: 4px 0 12px;
+        padding: 12px 16px;
+    }
+
+    #works-list a,
+    #research-list a {
+        padding: 8px 0;
+        margin-bottom: 0;
+    }
+
+    /* Content boxes flow below the menu at full width */
+    #content {
+        padding: 0;
+    }
+
+    .work-box,
+    .research-content {
+        position: static;
+        width: auto;
+        margin: 0 16px 40px;
+        padding: 16px;
+        top: auto;
+        left: auto;
+    }
+
+    .work-image {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .work-box p,
+    .research-content p {
+        overflow-wrap: anywhere;
+    }
 }
