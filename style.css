@@ -117,7 +117,7 @@ h1 {
     background-color: white;
     border: 1px solid black;
     padding: 25px;
-    width: 125px;
+    width: 170px; /* same as the works list; fits "AHNSLAYBLEFM" */
 }
 
 #research-list a {
@@ -151,15 +151,15 @@ h1 {
 
 
 /* ---------- Mobile ---------- */
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
 img, iframe, video {
     max-width: 100%;
 }
 
 @media (max-width: 768px) {
+    *, *::before, *::after {
+        box-sizing: border-box;
+    }
+
     body {
         flex-direction: column;
         margin: 0;
@@ -189,7 +189,8 @@ img, iframe, video {
     #research-btn,
     #about-btn,
     #contact-btn {
-        display: inline-block;
+        display: block;
+        width: fit-content;
         padding: 10px 0;
     }
 
