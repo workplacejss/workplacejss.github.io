@@ -1,7 +1,11 @@
 const VISITED_PURPLE = '#551A8B';
 
+// True while the page is restoring a view from the URL on load, so that
+// reloading never shows items as already visited.
+let restoringFromUrl = false;
+
 function markClicked(item) {
-    if (!item) {
+    if (!item || restoringFromUrl) {
         return;
     }
     item.classList.add('clicked');
@@ -15,6 +19,23 @@ function hideAllViews() {
     const researchBox = document.getElementById('research-box');
     if (researchBox) {
         researchBox.style.display = 'none';
+    }
+}
+
+function closeSidebars() {
+    ['works-list', 'research-list'].forEach(id => {
+        const list = document.getElementById(id);
+        if (list) {
+            list.style.display = 'none';
+        }
+    });
+}
+
+// On phones the sidebar sits inline above the content, so collapse it once
+// a choice is made and the content is visible right below the menu.
+function collapseSidebarOnMobile() {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        closeSidebars();
     }
 }
 
@@ -69,16 +90,19 @@ function showWork(workId) {
     selectedWork.style.display = 'block';
     markClicked(linkForHash('#works-list', workId));
     markClicked(document.getElementById('works-btn'));
+    collapseSidebarOnMobile();
 }
 
 function showAbout() {
     hideAllViews();
+    closeSidebars();
     document.getElementById('about-section').style.display = 'block';
     markClicked(document.getElementById('about-btn'));
 }
 
 function showContact() {
     hideAllViews();
+    closeSidebars();
     document.getElementById('contact-section').style.display = 'block';
     markClicked(document.getElementById('contact-btn'));
 }
@@ -96,6 +120,7 @@ function showResearch(researchId) {
     researchBox.style.display = 'block';
     markClicked(linkForHash('#research-list', researchId));
     markClicked(document.getElementById('research-btn'));
+    collapseSidebarOnMobile();
 }
 
 function applyRouteFromUrl() {
@@ -158,7 +183,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('#works-list a, #research-list a, #about-btn, #contact-btn')
         .forEach(link => link.addEventListener('click', rememberLink));
 
+    restoringFromUrl = true;
     applyRouteFromUrl();
+    restoringFromUrl = false;
 });
 
 window.addEventListener('hashchange', applyRouteFromUrl);
