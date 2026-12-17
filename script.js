@@ -93,11 +93,23 @@
     // ---- Sidebars -----------------------------------------------------------
     function listEl(name) { return document.getElementById(name + '-list'); }
 
+    // While a list is open, mark the page so the home page's small grey text
+    // can step aside on phones (it is pinned to the bottom of the screen and
+    // would otherwise sit on top of the opened list).
+    function syncListState() {
+        var open = ['works', 'research'].some(function (name) {
+            var list = listEl(name);
+            return list && list.style.display === 'block';
+        });
+        document.body.classList.toggle('list-open', open);
+    }
+
     function closeSidebars() {
         ['works', 'research'].forEach(function (name) {
             var list = listEl(name);
             if (list) { list.style.display = 'none'; }
         });
+        syncListState();
     }
 
     function toggleSidebar(name) {
@@ -106,6 +118,7 @@
         if (!list) { return; }
         if (other) { other.style.display = 'none'; }
         list.style.display = list.style.display === 'block' ? 'none' : 'block';
+        syncListState();
         remember([name + '-btn']);
     }
 
@@ -120,6 +133,7 @@
         closeSidebars();
         if (!isMobile() && (section === 'works' || section === 'research')) {
             listEl(section).style.display = 'block';
+            syncListState();
         }
 
         ['works', 'research'].forEach(function (name) {

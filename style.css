@@ -286,4 +286,10 @@ img, iframe, video {
         right: 16px;
         max-width: none;
     }
+
+    /* Hide the grey text while WORKS or RESEARCH is open, so it doesn't
+       sit on top of the list. It comes back when the list is closed. */
+    body.list-open .site-footer {
+        display: none;
+    }
 }
