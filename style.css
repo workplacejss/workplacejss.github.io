@@ -111,6 +111,14 @@ h1 {
     margin: 0 auto 20px; /* Adds space below */
 }
 
+/* Embedded interactive program (Wikimancy): shown at 60% of the box width,
+   centred. The program sizes its text and image to the frame, so it scales
+   down with it. */
+.program-frame {
+    width: 60%;
+    margin: 20px auto 0;
+}
+
 #research-btn {
     cursor: pointer;
     color: #0000EE;
@@ -235,6 +243,11 @@ img, iframe, video {
     .work-image {
         max-width: 100%;
         height: auto;
+    }
+
+    /* Phone screens are already narrow: keep the program full width. */
+    .program-frame {
+        width: 100%;
     }
 
     .work-box p,
